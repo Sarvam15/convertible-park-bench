@@ -152,28 +152,43 @@ function createPersonRig(style: PersonStyle): ArticulatedPerson {
     head.add(ear);
   });
 
-  // Full, natural hair styles (no receding hairline)
+  // Full, natural hair styles
   if (style.hairStyle === 'short') {
-    // Full crown tilted slightly forward to cover forehead & temples naturally
-    const hairCrown = makeMesh(new THREE.SphereGeometry(0.101, 20, 18, 0, Math.PI * 2, 0, Math.PI * 0.54), matHair);
-    hairCrown.position.set(0, 0.156, 0.008);
-    hairCrown.rotation.x = 0.12;
-    hairCrown.scale.set(0.92, 1.06, 1.02);
-    head.add(hairCrown);
+    // Sleek, head-hugging base cap covering top, sides & upper forehead naturally
+    const hairBase = makeMesh(new THREE.SphereGeometry(0.097, 24, 20, 0, Math.PI * 2, 0, Math.PI * 0.52), matHair);
+    hairBase.position.set(0, 0.151, 0.004);
+    hairBase.rotation.x = 0.06;
+    hairBase.scale.set(0.90, 1.07, 0.99);
+    head.add(hairBase);
 
-    // Sculpted front fringe / hairline volume
-    const hairFront = makeMesh(new THREE.CapsuleGeometry(0.032, 0.095, 6, 12), matHair);
-    hairFront.rotation.z = Math.PI / 2;
-    hairFront.position.set(0, 0.214, 0.066);
-    hairFront.scale.set(0.85, 1.0, 0.75);
-    head.add(hairFront);
-
-    // Back nape & side temple coverage
-    const hairBack = makeMesh(new THREE.SphereGeometry(0.096, 16, 14, 0, Math.PI * 2, Math.PI * 0.3, Math.PI * 0.48), matHair);
-    hairBack.position.set(0, 0.145, -0.012);
-    hairBack.rotation.x = -0.35;
-    hairBack.scale.set(0.91, 1.04, 0.96);
+    // Tapered back & nape coverage (hugging skull smoothly down to neck)
+    const hairBack = makeMesh(new THREE.SphereGeometry(0.095, 20, 16, 0, Math.PI * 2, Math.PI * 0.25, Math.PI * 0.52), matHair);
+    hairBack.position.set(0, 0.145, -0.010);
+    hairBack.rotation.x = -0.38;
+    hairBack.scale.set(0.89, 1.04, 0.96);
     head.add(hairBack);
+
+    // Subtle textured top volume (side-parted, tapered forward-right)
+    const topVolume = makeMesh(new THREE.SphereGeometry(0.078, 18, 14), matHair);
+    topVolume.position.set(0.012, 0.214, 0.014);
+    topVolume.rotation.set(0.18, 0.15, -0.14);
+    topVolume.scale.set(1.02, 0.52, 1.15);
+    head.add(topVolume);
+
+    // Tapered side-swept front hairline tuft (no bulky horizontal bar)
+    const frontSweep = makeMesh(new THREE.SphereGeometry(0.056, 16, 12), matHair);
+    frontSweep.position.set(0.016, 0.206, 0.048);
+    frontSweep.rotation.set(0.35, 0.22, -0.18);
+    frontSweep.scale.set(1.18, 0.42, 0.82);
+    head.add(frontSweep);
+
+    // Clean temple / sideburn tapers in front of ears
+    [-1, 1].forEach((side) => {
+      const temple = makeMesh(new THREE.BoxGeometry(0.014, 0.058, 0.036), matHair);
+      temple.position.set(side * 0.079, 0.158, 0.014);
+      temple.rotation.z = side * -0.08;
+      head.add(temple);
+    });
   } else {
     // Full bob hairstyle with forward-framing crown, bangs & shoulder-length back
     const hairCrown = makeMesh(new THREE.SphereGeometry(0.104, 20, 18, 0, Math.PI * 2, 0, Math.PI * 0.56), matHair);
