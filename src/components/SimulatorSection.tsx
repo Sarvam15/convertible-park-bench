@@ -298,23 +298,6 @@ export const SimulatorSection: React.FC = () => {
             >
               <canvas ref={canvasRef} className="w-full h-full block" />
 
-              {/* Viewport HUD Overlays (High-Contrast for White Background) */}
-              <div className="absolute top-5 left-5 pointer-events-none flex flex-col gap-1 bg-white/85 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-slate-200/80 shadow-sm">
-                <span className="font-mono text-[10px] tracking-widest text-slate-500 uppercase font-bold">
-                  ACTIVE CONFIGURATION
-                </span>
-                <span className="font-display text-lg font-black text-slate-900 tracking-tight">
-                  {mode === 'table' && 'Convertible Work Bench / Table'}
-                  {mode === 'bench' && 'Ergonomic Park Bench'}
-                  {mode === 'extra_seating' && 'Convertible Work Bench / Communal Table'}
-                </span>
-                <span className="font-mono text-xs text-rose-600 font-semibold">
-                  {mode === 'table' && 'Height: 750 mm Flat Tabletop (140mm Clearance Gap · Locked)'}
-                  {mode === 'bench' && 'Backrest: Upright Ergonomic Incline (Slats Inward · Locked)'}
-                  {mode === 'extra_seating' && 'Height: 750 mm Flat Communal Surface (140mm Clearance Gap · Locked)'}
-                </span>
-              </div>
-
               {/* Camera Presets Deck */}
               <div className="absolute top-5 right-5 flex items-center gap-1.5 bg-white/85 backdrop-blur-md px-2.5 py-1.5 rounded-full border border-slate-200/80 shadow-sm pointer-events-auto">
                 <Compass className="w-3.5 h-3.5 text-slate-500 ml-1" />

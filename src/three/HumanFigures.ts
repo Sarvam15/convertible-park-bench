@@ -152,24 +152,54 @@ function createPersonRig(style: PersonStyle): ArticulatedPerson {
     head.add(ear);
   });
 
-  // Hair styles
+  // Full, natural hair styles (no receding hairline)
   if (style.hairStyle === 'short') {
-    const hairTop = makeMesh(new THREE.SphereGeometry(0.101, 18, 16, 0, Math.PI * 2, 0, Math.PI * 0.56), matHair);
-    hairTop.position.set(0, 0.153, -0.006);
-    hairTop.rotation.x = -0.25;
-    hairTop.scale.set(0.90, 1.06, 0.98);
-    head.add(hairTop);
-  } else {
-    const hairTop = makeMesh(new THREE.SphereGeometry(0.103, 18, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), matHair);
-    hairTop.position.set(0, 0.153, -0.008);
-    hairTop.rotation.x = -0.20;
-    hairTop.scale.set(0.92, 1.08, 1.0);
-    head.add(hairTop);
+    // Full crown tilted slightly forward to cover forehead & temples naturally
+    const hairCrown = makeMesh(new THREE.SphereGeometry(0.101, 20, 18, 0, Math.PI * 2, 0, Math.PI * 0.54), matHair);
+    hairCrown.position.set(0, 0.156, 0.008);
+    hairCrown.rotation.x = 0.12;
+    hairCrown.scale.set(0.92, 1.06, 1.02);
+    head.add(hairCrown);
 
-    const hairBack = makeMesh(new THREE.CapsuleGeometry(0.072, 0.09, 8, 12), matHair);
-    hairBack.position.set(0, 0.095, -0.048);
-    hairBack.scale.set(1.15, 1, 0.75);
+    // Sculpted front fringe / hairline volume
+    const hairFront = makeMesh(new THREE.CapsuleGeometry(0.032, 0.095, 6, 12), matHair);
+    hairFront.rotation.z = Math.PI / 2;
+    hairFront.position.set(0, 0.214, 0.066);
+    hairFront.scale.set(0.85, 1.0, 0.75);
+    head.add(hairFront);
+
+    // Back nape & side temple coverage
+    const hairBack = makeMesh(new THREE.SphereGeometry(0.096, 16, 14, 0, Math.PI * 2, Math.PI * 0.3, Math.PI * 0.48), matHair);
+    hairBack.position.set(0, 0.145, -0.012);
+    hairBack.rotation.x = -0.35;
+    hairBack.scale.set(0.91, 1.04, 0.96);
     head.add(hairBack);
+  } else {
+    // Full bob hairstyle with forward-framing crown, bangs & shoulder-length back
+    const hairCrown = makeMesh(new THREE.SphereGeometry(0.104, 20, 18, 0, Math.PI * 2, 0, Math.PI * 0.56), matHair);
+    hairCrown.position.set(0, 0.156, 0.006);
+    hairCrown.rotation.x = 0.10;
+    hairCrown.scale.set(0.94, 1.08, 1.04);
+    head.add(hairCrown);
+
+    // Side-swept bangs framing forehead
+    const bangs = makeMesh(new THREE.CapsuleGeometry(0.030, 0.105, 6, 12), matHair);
+    bangs.rotation.z = Math.PI / 2 - 0.12;
+    bangs.position.set(0, 0.210, 0.068);
+    bangs.scale.set(0.82, 1.0, 0.72);
+    head.add(bangs);
+
+    // Fuller back & side drapes
+    const hairBack = makeMesh(new THREE.CapsuleGeometry(0.078, 0.10, 8, 14), matHair);
+    hairBack.position.set(0, 0.102, -0.042);
+    hairBack.scale.set(1.18, 1.0, 0.82);
+    head.add(hairBack);
+
+    [-1, 1].forEach((side) => {
+      const sideLock = makeMesh(new THREE.CapsuleGeometry(0.028, 0.11, 6, 10), matHair);
+      sideLock.position.set(side * 0.082, 0.115, 0.004);
+      head.add(sideLock);
+    });
   }
 
   // Articulated arms with sleeves, wrists, and sculpted hands
