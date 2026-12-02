@@ -3,10 +3,12 @@ import * as THREE from 'three';
 import { BenchModel, PartInfo, BenchMode } from '../three/BenchModel';
 import { createMaterialLibrary, WoodType, SteelFinish } from '../three/Materials';
 import { createLightingStudio, StudioStage } from '../three/LightingStudio';
+import { HumanScenarioManager, PersonScenario } from '../three/HumanFigures';
 import { 
   RotateCw, Layers, Sparkles, Check, 
   Maximize2, Compass, Wrench, ShieldCheck, 
-  Info, RefreshCw, Box, Armchair, Coffee, Users
+  Info, RefreshCw, Box, Armchair, Coffee, Users,
+  User, Utensils, Laptop, UserX
 } from 'lucide-react';
 
 export const SimulatorSection: React.FC = () => {
@@ -16,10 +18,12 @@ export const SimulatorSection: React.FC = () => {
   // Studio & Model state refs
   const studioRef = useRef<StudioStage | null>(null);
   const modelRef = useRef<BenchModel | null>(null);
+  const humanRef = useRef<HumanScenarioManager | null>(null);
   const matLibRef = useRef<ReturnType<typeof createMaterialLibrary> | null>(null);
 
   // UI Interactive States
   const [mode, setMode] = useState<BenchMode>('bench');
+  const [personScenario, setPersonScenario] = useState<PersonScenario>('none');
   const [explodedAmount, setExplodedAmount] = useState(0.0);
   const [selectedWood, setSelectedWood] = useState<WoodType>('teak');
   const [selectedSteel, setSelectedSteel] = useState<SteelFinish>('anthracite');
@@ -33,8 +37,8 @@ export const SimulatorSection: React.FC = () => {
   // Orbit drag state
   const isDraggingRef = useRef(false);
   const prevMouseRef = useRef({ x: 0, y: 0 });
-  const sphericalRef = useRef({ radius: 3.8, theta: 0.75, phi: 1.1 });
-  const targetLookAt = useRef(new THREE.Vector3(0, 0.45, 0));
+  const sphericalRef = useRef({ radius: 4.6, theta: 0.75, phi: 1.1 });
+  const targetLookAt = useRef(new THREE.Vector3(0, 0.72, 0));
 
   useEffect(() => {
     if (!canvasRef.current || !containerRef.current) return;
@@ -57,6 +61,11 @@ export const SimulatorSection: React.FC = () => {
     const model = new BenchModel(matLib.materials);
     modelRef.current = model;
     stage.scene.add(model.root);
+
+    // Build Interactive Human Scenario Manager
+    const humanMgr = new HumanScenarioManager();
+    humanRef.current = humanMgr;
+    stage.scene.add(humanMgr.root);
 
     // Initial camera placement
     updateCameraPosition();
@@ -89,6 +98,11 @@ export const SimulatorSection: React.FC = () => {
           currentKinematicRef.current = next;
           modelRef.current.setKinematicValue(next);
         }
+      }
+
+      // Update articulated human figure & activity animations
+      if (humanRef.current) {
+        humanRef.current.update(dt);
       }
 
       stage.renderer.render(stage.scene, stage.camera);
@@ -157,13 +171,13 @@ export const SimulatorSection: React.FC = () => {
   // Preset Views
   const setPresetView = (type: 'iso' | 'side' | 'front' | 'top') => {
     if (type === 'iso') {
-      sphericalRef.current = { radius: 3.8, theta: 0.75, phi: 1.1 };
+      sphericalRef.current = { radius: 4.6, theta: 0.75, phi: 1.1 };
     } else if (type === 'side') {
-      sphericalRef.current = { radius: 3.4, theta: Math.PI / 2, phi: 1.45 };
+      sphericalRef.current = { radius: 4.3, theta: Math.PI / 2, phi: 1.42 };
     } else if (type === 'front') {
-      sphericalRef.current = { radius: 3.8, theta: 0.0, phi: 1.45 };
+      sphericalRef.current = { radius: 4.5, theta: 0.0, phi: 1.42 };
     } else if (type === 'top') {
-      sphericalRef.current = { radius: 4.2, theta: 0.0, phi: 0.2 };
+      sphericalRef.current = { radius: 4.6, theta: 0.0, phi: 0.2 };
     }
     updateCameraPosition();
   };
@@ -173,9 +187,35 @@ export const SimulatorSection: React.FC = () => {
     setMode(newMode);
     if (newMode === 'bench') {
       targetKinematicRef.current = 0.0;
+      if (personScenario === 'eating' || personScenario === 'laptop' || personScenario === 'two_people') {
+        setPersonScenario('sit');
+        humanRef.current?.setScenario('sit', 'bench');
+      } else {
+        humanRef.current?.setScenario(personScenario, 'bench');
+      }
     } else {
       // Extra seating and Work bench are identical 750mm communal surface
       targetKinematicRef.current = 1.0;
+      humanRef.current?.setScenario(personScenario, newMode);
+    }
+  };
+
+  // Human Scale & Activity Scenario Toggles
+  const handlePersonScenarioChange = (nextScenario: PersonScenario) => {
+    setPersonScenario(nextScenario);
+
+    if (nextScenario === 'eating' || nextScenario === 'laptop') {
+      // Eating & Laptop scenarios operate in Work Bench mode
+      setMode('table');
+      targetKinematicRef.current = 1.0;
+      humanRef.current?.setScenario(nextScenario, 'table');
+    } else if (nextScenario === 'two_people') {
+      // 2-person opposite-facing scenario operates in 2nd mode (Extra Seating / Unfolded)
+      setMode('extra_seating');
+      targetKinematicRef.current = 1.0;
+      humanRef.current?.setScenario('two_people', 'extra_seating');
+    } else {
+      humanRef.current?.setScenario(nextScenario, mode);
     }
   };
 
@@ -393,12 +433,86 @@ export const SimulatorSection: React.FC = () => {
               </div>
             </div>
 
-            {/* 2. Exploded Anatomy Slider */}
+            {/* 2. Human Scale & Activity Scenarios */}
+            <div className="glass-panel p-5 rounded-3xl flex flex-col gap-3 border border-white/10">
+              <div className="flex justify-between items-center">
+                <span className="font-mono text-[11px] tracking-wider text-studio-muted uppercase flex items-center gap-1.5 font-bold">
+                  <User className="w-3.5 h-3.5 text-studio-accent" />
+                  <span>2. Human Scale & Activity</span>
+                </span>
+                <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded-full">
+                  {personScenario === 'none' && 'Empty Bench'}
+                  {personScenario === 'sit' && 'Walk & Sit'}
+                  {personScenario === 'eating' && 'Work Bench · Meal'}
+                  {personScenario === 'laptop' && 'Work Bench · Laptop'}
+                  {personScenario === 'two_people' && '2nd Mode · Opposite'}
+                </span>
+              </div>
+              <div className="grid grid-cols-5 gap-1.5 bg-black/50 p-1.5 rounded-2xl border border-white/10">
+                <button
+                  onClick={() => handlePersonScenarioChange('none')}
+                  className={`py-2.5 px-1 rounded-xl font-display text-[10px] font-bold tracking-tight transition-all flex flex-col items-center justify-center gap-1 text-center ${
+                    personScenario === 'none'
+                      ? 'bg-white/15 text-white border border-white/20'
+                      : 'text-studio-muted hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  <UserX className="w-3.5 h-3.5" />
+                  <span>NONE</span>
+                </button>
+                <button
+                  onClick={() => handlePersonScenarioChange('sit')}
+                  className={`py-2.5 px-1 rounded-xl font-display text-[10px] font-bold tracking-tight transition-all flex flex-col items-center justify-center gap-1 text-center ${
+                    personScenario === 'sit'
+                      ? 'bg-studio-accent text-white shadow-lg shadow-studio-accent/40 scale-[1.02]'
+                      : 'text-studio-muted hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  <User className="w-3.5 h-3.5" />
+                  <span>SIT</span>
+                </button>
+                <button
+                  onClick={() => handlePersonScenarioChange('eating')}
+                  className={`py-2.5 px-1 rounded-xl font-display text-[10px] font-bold tracking-tight transition-all flex flex-col items-center justify-center gap-1 text-center ${
+                    personScenario === 'eating'
+                      ? 'bg-studio-accent text-white shadow-lg shadow-studio-accent/40 scale-[1.02]'
+                      : 'text-studio-muted hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  <Utensils className="w-3.5 h-3.5" />
+                  <span>EATING</span>
+                </button>
+                <button
+                  onClick={() => handlePersonScenarioChange('laptop')}
+                  className={`py-2.5 px-1 rounded-xl font-display text-[10px] font-bold tracking-tight transition-all flex flex-col items-center justify-center gap-1 text-center ${
+                    personScenario === 'laptop'
+                      ? 'bg-studio-accent text-white shadow-lg shadow-studio-accent/40 scale-[1.02]'
+                      : 'text-studio-muted hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  <Laptop className="w-3.5 h-3.5" />
+                  <span>LAPTOP</span>
+                </button>
+                <button
+                  onClick={() => handlePersonScenarioChange('two_people')}
+                  className={`py-2.5 px-1 rounded-xl font-display text-[10px] font-bold tracking-tight transition-all flex flex-col items-center justify-center gap-1 text-center ${
+                    personScenario === 'two_people'
+                      ? 'bg-studio-accent text-white shadow-lg shadow-studio-accent/40 scale-[1.02]'
+                      : 'text-studio-muted hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  <span>2 PEOPLE</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 3. Exploded Anatomy Slider */}
             <div className="glass-panel p-5 rounded-3xl flex flex-col gap-3 border border-white/10">
               <div className="flex justify-between items-center">
                 <span className="font-mono text-[11px] tracking-wider text-studio-muted uppercase flex items-center gap-1.5 font-bold">
                   <Layers className="w-3.5 h-3.5 text-studio-accent" />
-                  <span>2. Exploded Engineering View</span>
+                  <span>3. Exploded Engineering View</span>
                 </span>
                 <span className="font-mono text-xs text-white font-semibold">
                   {Math.round(explodedAmount * 100)}%
@@ -425,7 +539,7 @@ export const SimulatorSection: React.FC = () => {
               <div className="flex flex-col gap-2">
                 <span className="font-mono text-[11px] tracking-wider text-studio-muted uppercase flex items-center gap-1.5 font-bold">
                   <Sparkles className="w-3.5 h-3.5 text-studio-brass" />
-                  <span>3. Architectural Wood Species</span>
+                  <span>4. Architectural Wood Species</span>
                 </span>
                 <div className="grid grid-cols-2 gap-2">
                   {[
@@ -483,7 +597,7 @@ export const SimulatorSection: React.FC = () => {
             <div className="glass-panel p-5 rounded-3xl flex flex-col gap-3 border border-white/10">
               <span className="font-mono text-[11px] tracking-wider text-studio-muted uppercase flex items-center gap-1.5 font-bold">
                 <Wrench className="w-3.5 h-3.5 text-studio-accent" />
-                <span>4. Component Inspector (CAD Callouts)</span>
+                <span>5. Component Inspector (CAD Callouts)</span>
               </span>
               <div className="flex flex-col gap-1.5 max-h-[200px] overflow-y-auto pr-1">
                 {catalog.map((part) => (
